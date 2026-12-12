@@ -1,0 +1,648 @@
+\documentclass[a4paper,11pt,oneside]{article}
+\usepackage[margin=26mm,headheight=15pt,headsep=9mm,footskip=13mm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,array,longtable}
+\usepackage[font=small,labelfont=bf,labelsep=period]{caption}
+\captionsetup[table]{position=top,skip=5pt}
+\usepackage{float}
+\usepackage{fancyhdr}
+\usepackage{xcolor}
+\usepackage[hidelinks,bookmarksnumbered,pdfpagelabels,plainpages=false]{hyperref}
+\usepackage{microtype}
+\usepackage{url}
+
+\hypersetup{
+  pdftitle={Cognitive Aid Game for Attention and Working Memory in Children with Attention Deficit Difficulties},
+  pdfauthor={Abdul Rahman Mujtaba and Sudershan Sarraf},
+  pdfsubject={Bachelor of Technology Project semester report, December 2026}
+}
+\definecolor{diagramfill}{RGB}{247,248,250}
+\definecolor{diagramrule}{RGB}{148,156,170}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textsc{CognitiveAid}}
+\fancyhead[R]{\small Semester Project Report}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.5em plus 0.13em minus 0.10em}
+\setlength{\intextsep}{9pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{10pt plus 3pt minus 2pt}
+\setlength{\abovecaptionskip}{7pt}
+\setlength{\fboxrule}{0.35pt}
+\setlength{\emergencystretch}{2em}
+\setcounter{tocdepth}{1}
+\linespread{1.07}
+\makeatletter
+\renewcommand*\l@section{\@dottedtocline{1}{0em}{2.35em}}
+\makeatother
+\clubpenalty=10000
+\widowpenalty=10000
+\graphicspath{{figures/}}
+
+\newcommand{\screen}[4]{%
+  \begin{minipage}[b]{#1\linewidth}
+  \centering
+  \setlength{\fboxsep}{0pt}%
+  \fbox{\includegraphics[height=#2,width=.96\linewidth,keepaspectratio]{#3}}\par
+  \vspace{2pt}
+  {\footnotesize #4\par}
+  \end{minipage}%
+}
+\newcommand{\diagramblock}[3]{%
+  \fcolorbox{diagramrule}{diagramfill}{%
+    \parbox[c][11mm][c]{#1}{\centering\small\textbf{#2}\\[-1pt]\footnotesize #3}}%
+}
+
+\begin{document}
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+  \centering
+  \vspace*{22mm}
+  {\large\scshape Bachelor of Technology Project\par}
+  \vspace{3mm}
+  {\large Semester Progress Report\par}
+  \vspace{16mm}
+  \rule{.83\linewidth}{0.55pt}\par
+  \vspace{6mm}
+  {\huge\bfseries Cognitive Aid Game for Attention and\\[1mm]
+    Working Memory in Children with\\[1mm]
+    Attention Deficit Difficulties\par}
+  \vspace{5mm}
+  {\large Mobile Implementation, Adaptive Gameplay\\
+    and Account-Based Student Analytics\par}
+  \vspace{6mm}
+  \rule{.83\linewidth}{0.55pt}\par
+  \vspace{17mm}
+  {\large\textbf{Submitted by}\par}
+  \vspace{8mm}
+  {\large Abdul Rahman Mujtaba\\ {\normalsize 2023102024}\par}
+  \vspace{5mm}
+  {\large Sudershan Sarraf\\ {\normalsize 2023102015}\par}
+  \vfill
+  {\large December 2026\par}
+  \vspace{2mm}
+  {\normalsize CognitiveAid Android 2.0.7\par}
+  \vspace{7mm}
+  \href{https://github.com/abdulrm624/CognitiveAid}{Original desktop project repository}
+  \vspace*{5mm}
+\end{titlepage}
+\pagenumbering{roman}
+\hypersetup{pageanchor=true}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+
+\begin{abstract}
+
+CognitiveAid presents short visual sequence-recall tasks for practising attention and working memory. The previous semester produced a Python/Tkinter application with several recall and transformation modes, local JSON storage and a professional results dashboard. This semester implemented a standalone Android application, a dedicated six-triangle game for children under ten, account-based storage and synchronisation, and an organisation-wide analytics workflow for authorised staff. The Android build retains the main task families and response metrics while adapting interaction, motion and feedback for a phone.
+
+The project also redesigned the moving Objects category, restored all six dashboard plots for both age groups, and added CSV export. The implementation was checked with 156 mobile tests, 10 Firebase emulator tests and selected Android emulator walkthroughs. The measures in this report describe in-app performance. Their clinical interpretation remains a question for future validation.
+
+\end{abstract}
+
+\section{Introduction and project aims}
+
+The core task is simple to describe. A player watches a sequence of highlights and recalls the targets. Some modes ask for a reversed sequence, a mental update after rotation, or a letter associated with each position. The full game reuses a common engine for these families. The younger game teaches each rule separately, starts at a shorter sequence and promotes only after several indicators of readiness agree.
+
+\begin{table}[H]
+\centering
+\caption{Comparison with the previous semester prototype.}
+\small
+\renewcommand{\arraystretch}{1.17}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.398\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Previous semester \cite{baseline}} & \textbf{This semester} \\
+\midrule
+Tkinter windows and mouse input & Android screens for sign-in, instructions, play, summary and analytics, with touch and optional keyboard input. \\
+\addlinespace[2pt]
+One broad experience and local profiles & Age-based routing into the full game or an adaptive younger pyramid. \\
+\addlinespace[2pt]
+Desktop Objects layout and six Matplotlib graphs & Responsive moving Objects, six scrolling mobile charts and CSV export. \\
+\addlinespace[2pt]
+Local JSON and an analytics password & Per-account SQLite data, hosted sync and staff roles enforced by Firestore Rules. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Development sequence.} A local mobile port was followed by email-based and device-bound sign-in prototypes. The current hosted release uses User ID and password and combines the younger game, student directory, CSV export and visual redesign.
+
+\clearpage
+\section{Theoretical background and interface design}
+
+\subsection{Attention, working memory and executive demands}
+
+Attention is involved in detecting each successive highlight and keeping the rule in mind until the response phase. Working memory supports retaining a just-seen sequence and its order. Reversal requires reordering that sequence. Rotation changes the locations attached to the same target identities, and letter association adds a position-symbol binding. Mixed mode changes the rule between rounds. These design choices draw on accounts of working memory and executive function \cite{baddeley,diamond}.
+
+A performance difference has several plausible sources. A player may need longer to read the rule, find a target after rotation, type a letter, or control the touch gesture. Moving targets add visual tracking. A missed response may reflect interruption, confusion or motor effort. The dashboard preserves the task and level for each round so these conditions can be considered during review.
+
+\subsection{Interface choices and rationale}
+
+\begin{table}[H]
+\centering
+\caption{Interface decisions and their application.}
+\small
+\renewcommand{\arraystretch}{1.17}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.268\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Choice} & \textbf{Application} \\
+\midrule
+Clear phases & The prompt changes from watching to answering. Targets accept responses only after presentation ends. Instructions and a symbol legend appear before play. \\
+\addlinespace[2pt]
+Two age experiences & The child starts with one triangle and a single rule. Reversal and rotation are introduced after evidence of readiness, with a practice animation for rotation. \\
+\addlinespace[2pt]
+Multiple cue channels & The selected younger target gets a ring followed by a blue fill. Short spoken directions have a visual equivalent. Sound can be muted and the rule replayed. \\
+\addlinespace[2pt]
+Low visual competition & Nunito, pale yellow surfaces and navy-blue text give a consistent interface. Small orange, pink and blue accents sit in headings. Gameplay retains clear stimulus and response colours. \\
+\addlinespace[2pt]
+Manageable feedback & Younger feedback stays visible for at least 2.5 seconds. Full Grid offers a reduced-distractions setting for idle cells. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+These choices apply W3C cognitive accessibility guidance on clear steps, visible feedback and limiting distractions \cite{w3c}. The age cutoff and promotion thresholds are project settings. The same interface still needs evaluation with children and staff who use assistive technologies.
+
+\clearpage
+\section{System architecture and gameplay flow}
+
+\begin{figure}[H]
+\centering
+\setlength{\fboxsep}{3pt}
+\diagramblock{.233\linewidth}{Player and staff}{Expo Router screens}%
+\hfill$\longrightarrow$\hfill%
+\diagramblock{.233\linewidth}{Gameplay on device}{Full and younger engines}%
+\hfill$\longrightarrow$\hfill%
+\diagramblock{.233\linewidth}{Local storage}{SQLite sessions and queue}
+
+\vspace{2mm}
+{\small\itshape Organisation configuration, authentication and synchronisation}\par
+\vspace{2mm}
+\diagramblock{.268\linewidth}{Firebase Hosting}{Organisation configuration}%
+\hfill
+\diagramblock{.268\linewidth}{Firebase Authentication}{Account identity}%
+\hfill
+\diagramblock{.268\linewidth}{Cloud Firestore}{Roles, sessions and progress}
+\caption{CognitiveAid architecture. The timed task runs on the device. Firebase provides organisation configuration, identity and authorised data access.}
+\end{figure}
+
+\subsection{Runtime and screen flow}
+
+The Android app uses React Native and TypeScript with Expo SDK 58 and Expo Router. The shared full-game engine owns Grid and Objects rules, while a separate younger engine owns pyramid geometry, adaptive progression and audio handshakes. Rendering components draw the current game state. Monotonic clocks govern task timing, with wall-clock timestamps retained for history and sync.
+
+\begin{table}[H]
+\centering
+\caption{Gameplay and data flow.}
+\small
+\renewcommand{\arraystretch}{1.17}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.263\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Phase} & \textbf{What happens} \\
+\midrule
+Account and route & The default organisation is loaded, then the player signs in. Age determines the game route. A staff grant additionally opens Student Analytics. \\
+\addlinespace[2pt]
+Preparation and play & The current rule and controls are explained. The engine presents stimuli, handles any transformation, accepts recall, then evaluates and gives feedback. \\
+\addlinespace[2pt]
+Local persistence & The terminal session and checkpoint are saved in SQLite. Returning players can reopen their own local results. Foreground suspension saves an interrupted session. \\
+\addlinespace[2pt]
+Cloud and analysis & The upload queue syncs completed records. Account owners can retrieve summaries and difficulty. Staff can open authorised student records online. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The standalone APK bundles the code, shape assets, fonts and younger audio. It runs without a Metro development server.
+
+\clearpage
+\section{Registration and age-based routing}
+
+\begin{figure}[H]
+\centering
+\screen{.315}{78mm}{report-sign-in.png}{(a) Sign in}\hfill
+\screen{.315}{78mm}{report-registration.png}{(b) Create an account}\hfill
+\screen{.315}{78mm}{age-2.0.7.png}{(c) Guardian confirmation}
+\caption{Android 2.0.7 account screens. The registration screenshot shows the upper part of the form. The Password field and submission controls continue below. The right screen shows the message when a younger age is entered and guardian confirmation is still off.}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Account fields and age-based routing.}
+\small
+\renewcommand{\arraystretch}{1.17}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.268\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Field or step} & \textbf{Current behaviour} \\
+\midrule
+Name and age & Register with a name and a whole-number age from 1 to 120. Ages 1-9 select the younger pyramid. Age 10 and above opens Grid and Objects. \\
+\addlinespace[2pt]
+Guardian confirmation & Entering an age under 10 adds a confirmation control during registration and in Player settings. The screen identifies missing confirmation separately from invalid age. \\
+\addlinespace[2pt]
+User ID & Unique in the organisation. Normalised to lowercase. Use 3-24 characters, starting with a letter or digit. Later characters may also include underscores and hyphens. \\
+\addlinespace[2pt]
+Password & Choose 8-128 characters. Users enter the same ID and password on another device. No email address or email verification is needed. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The tested release reads the default organisation setup automatically. Manual setup remains available for an administrator-provided HTTPS configuration. First registration and new-device sign-in require a network connection.
+
+\clearpage
+\section{Synchronisation, data model and access control}
+
+\subsection{Account identity and organisation setup}
+
+Firebase Authentication supplies the stable user identifier (UID). The app maps each normalised User ID to an internal address under a reserved .invalid domain to use Firebase's password provider \cite{auth}. The user sees only the ID. The profile uses the UID as its key. Auth persistence on Android uses Expo SecureStore \cite{securestore}. Passwords are managed by the Firebase provider. The current release has no self-service email reset.
+
+\subsection{Save, queue, sync and resume}
+
+The device saves the session locally before trying to upload. The persistent SQLite queue is scoped to the Firebase project and authenticated UID. Firestore creates a personal summary and a restricted analytics record together. A newer eligible difficulty checkpoint is written in the same transaction \cite{transactions}. Repeating an already accepted upload with the same ID and matching summary is safe. A queued upload can retry after connectivity returns.
+
+\begin{table}[H]
+\centering
+\caption{Hosted records and access rights.}
+\small
+\renewcommand{\arraystretch}{1.17}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.243\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Record} & \textbf{Purpose and access} \\
+\midrule
+Profile and role & Profile contains name, age, guardian and student eligibility. Trusted administrators manage role grants. Self-registration starts as Player. \\
+\addlinespace[2pt]
+Summary & Owner reads basic session values in My Results. Staff accounts see their own personal summaries there too. \\
+\addlinespace[2pt]
+Analytics & Authorised staff can read detailed records for student accounts. Retained values include sequences, timing, game state, lapses and terminal status. Practice sessions are excluded. \\
+\addlinespace[2pt]
+Progress & Owner reads the account's latest difficulty by category and mode, or the younger adaptive state. Newer completion time wins, with session ID breaking a tie. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+A synced checkpoint can restore starting difficulty on a new device. Two simultaneous devices produce separate session records. Their progression histories do not merge into one streak. The app clears staff detail on sign-out or backgrounding and rechecks authorisation every 15 seconds while the dashboard is visible. Firestore Rules enforce access independently of the visible buttons \cite{rules}.
+
+\clearpage
+\section{Grid modes and full-game progression}
+
+A new mode opens a blank 3 \ensuremath{\times} 3 Grid. The engine highlights one cell at a time and locks input during presentation and rotation. It maps each cell to its new position before recall.
+
+\begin{table}[H]
+\centering
+\caption{Grid modes and recall rules.}
+\small
+\renewcommand{\arraystretch}{1.17}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.318\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Grid mode} & \textbf{Recall requirement} \\
+\midrule
+Normal & Tap the same cells in the original order. \\
+\addlinespace[2pt]
+Mental Reversal & Recall the same cells from last stimulus to first. \\
+\addlinespace[2pt]
+Rotation 90\ensuremath{^\circ} / 180\ensuremath{^\circ} & Recall the original identities in the positions reached by the clockwise turn. \\
+\addlinespace[2pt]
+Reversal + Rotation 90\ensuremath{^\circ} / 180\ensuremath{^\circ} & Use the transformed locations and recall the sequence backwards. \\
+\addlinespace[2pt]
+Letter Association & Tap each highlighted cell and enter the associated letter in the original order. \\
+\addlinespace[2pt]
+Letter Reversal & Enter the same cell-letter pairs from the final item to the first. \\
+\addlinespace[2pt]
+Mixed & Each round draws from Normal, Mental Reversal, 90\ensuremath{^\circ} Rotation, 180\ensuremath{^\circ} Rotation or Letter Association. The current rule is shown above the board. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Instructions and feedback}
+
+The pre-game legend explains four indicators. A star records one correct round. Hearts show the three available lives. Each incorrect round spends one heart. L gives the current level and the timer shows the time remaining. A correct round earns 10 points per item in the sequence plus its one star.
+
+Letter rounds accept the keyboard or alphabet strip. The entered letter appears inside the chosen cell. The Grid-only reduced-distractions toggle changes idle cells and preserves stimulus and response colours.
+
+\subsection{Presentation timing}
+
+\begin{table}[H]
+\centering
+\caption{Full-game highlight and gap duration by level.}
+\small
+\renewcommand{\arraystretch}{1.17}
+\begin{tabularx}{\linewidth}{@{}X>{\centering\arraybackslash}p{7.5mm}>{\centering\arraybackslash}p{7.5mm}>{\centering\arraybackslash}p{7.5mm}>{\centering\arraybackslash}p{7.5mm}>{\centering\arraybackslash}p{7.5mm}>{\centering\arraybackslash}p{7.5mm}>{\centering\arraybackslash}p{7.5mm}>{\centering\arraybackslash}p{7.5mm}@{}}
+\toprule
+\textbf{Level} & \textbf{2} & \textbf{3} & \textbf{4} & \textbf{5} & \textbf{6} & \textbf{7} & \textbf{8} & \textbf{9} \\
+\midrule
+Highlight (ms) & 920 & 850 & 780 & 710 & 650 & 590 & 530 & 470 \\
+Gap (ms) & 430 & 380 & 330 & 290 & 250 & 220 & 200 & 180 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Rotating Grid modes add a 400 ms clockwise turn and a 700 ms settling pause. Objects adds a one-second pause before recall.
+
+\clearpage
+\subsection{Difficulty, recovery and endings}
+
+\begin{figure}[H]
+\centering
+\screen{.315}{69mm}{gameplay.png}{(a) Stimulus presentation}\hfill
+\screen{.315}{69mm}{round-correct.png}{(b) Correct recall and streak}\hfill
+\screen{.315}{69mm}{summary.png}{(c) Session summary}
+\caption{Grid walkthrough on an earlier Android development build. The engine's stimulus, response and summary are shown with the earlier theme. A correct two-item round earned 20 points and one star.}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Full-game progression, recovery and session endings.}
+\small
+\renewcommand{\arraystretch}{1.17}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.288\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Event} & \textbf{Engine behaviour} \\
+\midrule
+Five correct in a row & Advance a level, up to level 9. Sequence length equals the current level, and stimulus timing becomes shorter. \\
+\addlinespace[2pt]
+Miss on streak trial 1 or 2 & Spend a heart and practise one level lower, with level 2 as the floor. Four consecutive correct rounds recover to the target level. This is why a level-2 miss can lead to level 2 again. \\
+\addlinespace[2pt]
+Miss on streak trial 3 or later & Spend a heart and restart the streak at the same difficulty if a life remains. \\
+\addlinespace[2pt]
+Four Grid levels completed & Expand from 3 \ensuremath{\times} 3 to 4 \ensuremath{\times} 4, then to 5 \ensuremath{\times} 5 after the next four advances. Restart at level 2 on each larger board. \\
+\addlinespace[2pt]
+Finish, timer or interruption & The third miss ends play. The four-minute boundary lets the current round finish. Finish exits early. Backgrounding or locking records an interruption and leaves a partial trial unscored. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Starting level, peak level and stored level are different fields. A returning player can start at the difficulty reached previously. In 2.0.7 a fresh full-game slot starts at 2. The stored checkpoint determines the next start for an existing slot.
+
+\clearpage
+\section{Moving Objects}
+
+\begin{figure}[H]
+\centering
+\screen{.43}{77mm}{objects-earlier-frame.png}{(a) Level 2 during recall}\hfill
+\screen{.43}{77mm}{objects-level-2.png}{(b) Four shapes at later positions}
+\caption{Moving Objects on Android 2.0.5. The four shapes are shown at two different positions during the same Level 2 session. The live board animates continuously.}
+\end{figure}
+
+All displayed shapes move throughout the trial. The engine tracks each shape by a stable ID. At level 2, four shapes move and two are highlighted in sequence. Recall uses those identities at their current positions. Normal keeps the shown order and Mental Reversal reverses it. Motion is based on elapsed time. Separate movement regions keep hit targets distinct and the path continues across rounds.
+
+\begin{table}[H]
+\centering
+\caption{Objects board dimensions and target counts by level.}
+\small
+\renewcommand{\arraystretch}{1.17}
+\begin{tabularx}{\linewidth}{@{}X>{\centering\arraybackslash}p{7.5mm}>{\centering\arraybackslash}p{7.5mm}>{\centering\arraybackslash}p{7.5mm}>{\centering\arraybackslash}p{7.5mm}>{\centering\arraybackslash}p{7.5mm}>{\centering\arraybackslash}p{7.5mm}>{\centering\arraybackslash}p{7.5mm}>{\centering\arraybackslash}p{7.5mm}@{}}
+\toprule
+\textbf{Level} & \textbf{2} & \textbf{3} & \textbf{4} & \textbf{5} & \textbf{6} & \textbf{7} & \textbf{8} & \textbf{9} \\
+\midrule
+Visible shapes & 4 & 5 & 6 & 7 & 8 & 9 & 9 & 9 \\
+Highlights & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 \\
+Area width \% & 94 & 95.2 & 96.4 & 97.6 & 98.8 & 100 & 100 & 100 \\
+Area height \% & 76 & 80.8 & 85.6 & 90.4 & 95.2 & 100 & 100 & 100 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The percentages apply to the space available inside the gameplay layout after controls and insets. Width and height are measured separately, so a narrow phone can use a taller playing area. The record includes a moving-layout identifier and visible-object counts, which support comparisons across releases.
+
+\clearpage
+\section{Younger pyramid experience}
+
+\begin{figure}[H]
+\centering
+\screen{.315}{78mm}{v11-indicator.png}{(a) Ring before the blue fill}\hfill
+\screen{.315}{78mm}{pyramid-sound-on.png}{(b) Recall with sound enabled}\hfill
+\screen{.315}{78mm}{pyramid-muted.png}{(c) Recall with sound muted}
+\caption{Younger-mode Android development walkthroughs. The left frame is from the 1.1 development build and shows the pre-cue. The two 2.0.5 frames show the larger control layout and the two sound states.}
+\end{figure}
+
+\subsection{What the player sees and does}
+
+The board has six triangular targets. A ring marks where the next highlight will appear for 350 ms. Then the same triangle fills blue for 920 ms and returns to neutral for 430 ms. The sequence is the order of the triangles. The ring helps the player look at the right location, and reusing the same colour keeps colour recognition outside the memory task.
+
+Same order is introduced first. Reverse asks the child to start with the last triangle. Rotation asks them to follow each remembered triangle after a 120\ensuremath{^\circ} clockwise turn, then tap the moved target in the original order. The first rotation demonstration is unscored. A scored turn animates for 650 ms and settles for 700 ms before the turn cue.
+
+The player earns one star and 10 points per item for a correct round. A miss changes the adaptive evidence and can make the next round easier. The younger layout does not spend hearts on mistakes.
+
+\clearpage
+\subsection{Adaptation and audio timing}
+
+\begin{table}[H]
+\centering
+\caption{Default adaptation rules for the younger pyramid.}
+\small
+\renewcommand{\arraystretch}{1.17}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.338\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Trigger} & \textbf{Policy outcome} \\
+\midrule
+New journey & Same order, one triangle. Sequence length ranges from one to four. \\
+\addlinespace[2pt]
+Three correct rounds toward length & Increase length by one when eligible and outside recovery, up to four. \\
+\addlinespace[2pt]
+Two consecutive misses & Shorten the sequence by one, with a floor of one, and enter recovery. Further consecutive misses can shorten it again in Same order. \\
+\addlinespace[2pt]
+Three consecutive misses in Reverse or Rotation & Return to the previous rule at length one, clear current-rule evidence and enter recovery. \\
+\addlinespace[2pt]
+Four consecutive correct in recovery & Leave recovery. The engine then checks whether the remaining promotion criteria are met. \\
+\addlinespace[2pt]
+Rule promotion & At least eight rounds in the current rule, at least seven correct among the most recent eight, five consecutive correct, a current length of at least three and no active recovery. Begin the next rule at length one. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Narration, controls and readiness}
+
+Short English recordings are bundled for the rule, start, turn, retry, correct answer and rule changes. The sound and replay actions sit together below the board. The visible rule continues to guide play when sound is muted or unavailable. Timeouts guard against missing playback completion callbacks. The audio director allows up to 8.5 seconds for a long clip and 1.6 seconds for a short clip, while the engine also enforces independent request limits of 11 and 2.2 seconds.
+
+The response timer starts when recall opens after the turn cue. The engine keeps guidance and demonstration time separate from assessed gameplay time. Feedback stays for at least 2.5 seconds so the player can read ``Good remembering!'' or the retry message. Replaying the rule can restart the active trial without counting a failed attempt. The stored session keeps the policy version, actual rule, sequence length, triangle mapping, guidance time and restart count.
+
+\textbf{Why the rules are versioned.} The age cutoff, run lengths and accuracy thresholds are adjustable product settings. The record includes their policy version and snapshot so a later analysis can identify which defaults were in use.
+
+\clearpage
+\section{Student analytics and CSV export}
+
+\subsection{Finding a student and reviewing sessions}
+
+Specialists and Admins start with an alphabetical directory of eligible students. A case-insensitive prefix search narrows it. Staff can sort by age in either direction, or filter to ages under ten or ten and older. Student lists and histories load in pages of 20. Staff practice accounts are excluded.
+
+After opening a student, staff can filter by category, chosen mode and UTC session-end date. The view shows a selected session or totals for the history loaded so far. Staff can load more matching sessions when available.
+
+\subsection{Export and round-level detail}
+
+\textbf{Save graph data as CSV} opens the Android system folder picker and checks staff authorisation again before writing. Each row holds chart, measure, label, value and unit. These are the plotted values for the current view. CSV files omit student identity fields and can be opened in spreadsheet software to prepare reports or images.
+
+The selected-session view lists completed trials as cards. Each card shows rule, level, response time, result, rotation and the shown, expected and tapped sequences. The younger view also identifies the policy version and restart count when recorded.
+
+\begin{figure}[H]
+\centering
+\screen{.43}{75mm}{analytics-chart.png}{(a) Professional chart preview}\hfill
+\screen{.43}{75mm}{personal-results.png}{(b) Player's My Results}
+\caption{Two result views on Android development builds. The earlier chart screen illustrates staff-facing trial series. The 2.0.5 personal history screen illustrates a synced summary with no scored attempts. The current app keeps these two workflows distinct.}
+\end{figure}
+
+\clearpage
+\subsection{The six performance charts}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.98\linewidth]{synthetic-performance-charts.pdf}
+\caption{The six dashboard measures illustrated using synthetic values and the mobile chart colours. The app displays these series as individual cards.}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Definitions and display limits for the dashboard charts.}
+\small
+\renewcommand{\arraystretch}{1.17}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.358\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Series} & \textbf{How it is calculated or bounded} \\
+\midrule
+Response time and level by round & Completed attempts in chronological order. Both lines show the most recent 150 rounds when the view contains more. \\
+\addlinespace[2pt]
+Accuracy by effective mode & Correct attempts divided by completed attempts for each actual rule, including Mixed submodes and younger rules. \\
+\addlinespace[2pt]
+Peak level and lapse duration & One bar per loaded session's peak level (latest 25). Lapse bars show merged inactivity events (latest 50). \\
+\addlinespace[2pt]
+Average response time by level & Arithmetic mean completion latency across all attempts at each observed level in the current view. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\clearpage
+\section{Result metrics and interpretation}
+
+\begin{table}[H]
+\centering
+\caption{Session and history measures.}
+\small
+\renewcommand{\arraystretch}{1.17}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.318\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Metric} & \textbf{Definition} \\
+\midrule
+Completed rounds & Whole attempts ending in success or a detected mistake. An unfinished trial and a younger rule demonstration contribute no scored attempt. \\
+\addlinespace[2pt]
+Accuracy and error rate & Accuracy = 100 \ensuremath{\times} correct rounds \ensuremath{\div} completed rounds. Error rate = 100 \ensuremath{-} accuracy. Missing denominators display as unavailable. \\
+\addlinespace[2pt]
+Mean response time & Sum of completed-trial response times divided by completed rounds. Timing begins when recall input opens and stops at success or the first error. \\
+\addlinespace[2pt]
+Score, stars and level & Ten points for each item in a fully correct sequence, and one star for that round. Peak level is the highest reached during the session. \\
+\addlinespace[2pt]
+Lapse count and duration & The engine records a qualifying inactivity interval at 8 seconds or more, including the time before the threshold. The full game tracks interaction during the active session. The younger engine measures during recall. \\
+\addlinespace[2pt]
+Lapse chart vs totals & The chart combines intervals separated by at most 1.5 seconds. Count, total, mean and longest duration in the summary use raw recorded intervals. \\
+\addlinespace[2pt]
+Active time and progress index & Active time is assessed duration minus raw lapse time, floored at zero. Progress index divides active time by correct rounds in seconds per correct round. \\
+\addlinespace[2pt]
+History calculations & Lifetime figures recompute totals over the chosen history. Overall accuracy and mean response time weight all attempts. The lifetime progress index uses the summed duration, lapses and correct rounds. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Reading a change over time}
+
+Compare the same student, category, rule and level. Check the number of attempts behind a percentage and inspect the trials and any interruptions. Device familiarity and the testing environment can affect trends.
+
+\textbf{Interpretation boundary.} A recorded lapse reflects a pause in app interaction. Clinical inference requires evidence about reliability, comparison conditions and participant context.
+
+\clearpage
+\section{Verification and limitations}
+
+\begin{table}[H]
+\centering
+\caption{Verification evidence and scope.}
+\small
+\renewcommand{\arraystretch}{1.17}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Evidence} & \textbf{Result and scope} \\
+\midrule
+Mobile suite & 156 tests in 17 suites passed. Coverage included rules and rotations, younger audio and progression, native-interface behaviour, authentication, cloud workflows, metrics, persistence and account isolation. \\
+\addlinespace[2pt]
+Static checks & TypeScript type checking and Expo lint passed on the current checkout. \\
+\addlinespace[2pt]
+Firebase Emulator Suite & 10 tests passed with isolated Authentication and Firestore. Checks include owner boundaries, permitted staff queries, excluded practice data, revocation and same-organisation access. \\
+\addlinespace[2pt]
+Native emulator & The installed Android 2.0.7 package reports build code 12. Current account screens and earlier gameplay captures illustrate selected flows. \\
+\addlinespace[2pt]
+Release artefact & The downloadable 2.0.7 package is an ARM64 app with minimum Android API 24 and target API 36. The emulator build is a separate architecture variant. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Engineering issues resolved during development}
+
+Rotation originally left the board visibly tilted but unavailable in some rounds. The engine now owns the turn, settling and input transitions, with old callbacks tied to their trial. Letter input supports typing and displays the entered value in the cell. Audio progression can continue through the visual instructions after a playback failure. The age editor now presents a specific guardian control and error for younger ages.
+
+\subsection{Remaining limitations}
+
+Android emulator verification covers selected paths. Physical devices, sound latency, assistive technology and network transitions require wider testing. A display-size change in the running emulator triggered an authentication reinitialisation error. A cold restart restored sign-in. Native iOS and field deployment remain future work. User IDs support account portability, but recovery requires an organisational process and new-device access needs connectivity. The account reset started a fresh hosted cohort. Eligible interim device-bound accounts can finish setting credentials and retain their existing UID and progress.
+
+Timing originates on the client and can vary with hardware, distraction and input method. A study involving children would need institutional review, appropriate consent, data retention controls and an agreed reference for evaluation.
+
+\clearpage
+\section{Reproducibility, future work and conclusion}
+
+\subsection{Run and verify the project}
+
+The desktop baseline remains available through the repository cited in \cite{baseline}. The current project checkout contains \textbf{mobile/} and \textbf{firebase-backend/}. Install the locked dependencies with \textbf{npm ci} in each component. Run the mobile checks in the mobile directory and use Java 21 or later with the Firebase Emulator Suite. The hosted setup document, Firestore Rules and composite indexes must match the intended organisation before connected testing.
+
+\begin{table}[H]
+\centering
+\caption{Local build and verification workflow.}
+\small
+\renewcommand{\arraystretch}{1.17}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.243\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Component} & \textbf{Commands or setup} \\
+\midrule
+Mobile validation & npm run typecheck\newline npm run lint\newline npm test -- --runInBand \\
+\addlinespace[2pt]
+Firebase rules & npm test in firebase-backend/. This runs tests against an isolated demo project. \\
+\addlinespace[2pt]
+Android build & Run Expo Android prebuild, then Gradle :app:assembleRelease for the required ABI. Sign the test build with the corresponding Android key. \\
+\addlinespace[2pt]
+App walkthrough & Sign in with a test Player ID, complete a short session, inspect My Results, then repeat on a second device after sync. Open Student Analytics with an authorised test staff account, check the student directory and export a filtered CSV. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Future work}
+
+The next engineering milestone is a structured Android device study of touch targets, contrast and audio reliability. A repeatable usability protocol can evaluate whether the younger rule cues are understood and whether staff can export the intended chart scope. A later research study can compare repeated sessions under standardised conditions and establish what the game metrics reliably measure.
+
+\subsection{Conclusion}
+
+This semester moved CognitiveAid from a desktop prototype to a standalone Android app. The younger pyramid adds a scaffolded task with recorded adaptive decisions. The full game preserves the core recall rules while making moving Objects and letter entry work on a phone. Account synchronisation and a separate student analytics workflow make repeated practice review possible across devices. The implementation and verification records provide a basis for usability and research evaluation.
+
+\clearpage
+
+\phantomsection
+
+\addcontentsline{toc}{section}{References}
+
+\begin{thebibliography}{8}
+
+\bibitem{baseline} Mujtaba, A. R., and Sarraf, S. \emph{Cognitive Aid Game for Attention and Working Memory in Children with Attention Deficit Difficulties.} Previous semester B.T.P. report, supplied PDF. \href{https://github.com/abdulrm624/CognitiveAid}{Original CognitiveAid desktop repository}.
+
+\bibitem{baddeley} Baddeley, A. (2003). \emph{Working memory: looking back and looking forward.} \emph{Nature Reviews Neuroscience}, 4, 829-839. \href{https://doi.org/10.1038/nrn1201}{doi.org/10.1038/nrn1201}.
+
+\bibitem{diamond} Diamond, A. (2013). Executive functions. \emph{Annual Review of Psychology}, 64, 135-168. \href{https://doi.org/10.1146/annurev-psych-113011-143750}{doi.org/10.1146/annurev-psych-113011-143750}.
+
+\bibitem{w3c} W3C Cognitive and Learning Disabilities Accessibility Task Force. (2021). \emph{Making Content Usable for People with Cognitive and Learning Disabilities.} \href{https://www.w3.org/TR/coga-usable/}{w3.org/TR/coga-usable}.
+
+\bibitem{auth} Google Firebase. \emph{Where do I start with Firebase Authentication?} \href{https://firebase.google.com/docs/auth/where-to-start}{Firebase Authentication documentation}.
+
+\bibitem{securestore} Expo. \emph{SecureStore} (SDK 58). \href{https://docs.expo.dev/versions/latest/sdk/securestore/}{Expo SecureStore documentation}.
+
+\bibitem{transactions} Google Firebase. \emph{Transactions and batched writes.} \href{https://firebase.google.com/docs/firestore/manage-data/transactions}{Cloud Firestore transaction documentation}.
+
+\bibitem{rules} Google Firebase. \emph{Writing conditions for Cloud Firestore Security Rules.} \href{https://firebase.google.com/docs/firestore/security/rules-conditions}{Cloud Firestore rules documentation}.
+
+\end{thebibliography}
+
+\section*{Primary implementation record}
+
+The comparison draws on the previous submission, the running Android package and the local source. The engine and chart code are under \path{mobile/src/engine/}. The pyramid policy and audio controller are under \path{mobile/src/younger/}. The cloud workflow and staff dashboard are implemented in \path{mobile/src/cloud/firebase.ts} and \path{mobile/src/app/analytics.tsx}. The rules are in \path{firebase-backend/firestore.rules}. Dated verification records are in \path{mobile/docs/}.
+
+\textbf{Android artefact SHA-256}\par
+{\small\texttt{3c71d91c3842e9823270e6e91368270e35d5d90af3e1be789147ece8d9098f1c}}
+
+\end{document}
