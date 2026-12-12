@@ -1,0 +1,7 @@
+{
+  "firestore": { "rules": "firestore.rules", "indexes": "firestore.indexes.json" },
+  "hosting": { "public": "public", "ignore": ["firebase.json", "**/.*", "**/node_modules/**", "**/*.example.json"], "headers": [
+    { "source": "/setup.json", "headers": [{"key":"Cache-Control","value":"no-store"},{"key":"Content-Type","value":"application/json; charset=utf-8"}] }
+  ] },
+  "emulators": { "auth": { "port": 9099 }, "firestore": { "port": 8089 }, "ui": { "enabled": false }, "singleProjectMode": true }
+}

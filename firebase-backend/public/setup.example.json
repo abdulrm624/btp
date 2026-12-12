@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "organisation": "Example School",
+  "firebase": {
+    "projectId": "example-school-project",
+    "apiKey": "AIza_REPLACE_WITH_WEB_APP_API_KEY",
+    "appId": "1:123456789012:web:0123456789abcdef",
+    "authDomain": "example-school-project.firebaseapp.com"
+  }
+}

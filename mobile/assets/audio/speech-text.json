@@ -1,0 +1,6 @@
+{
+  "normal": "Watch the triangles. When it is your turn, tap them in the same order.",
+  "reverse": "Watch the triangles. When it is your turn, start with the last triangle and go backwards.",
+  "pyramid_rotation": "Watch the triangles. The board will turn to the right. Tap the same triangles in their new places.",
+  "demo": "This is practice. Watch the blue triangle. The pyramid turns one third of a turn to the right. The same triangle has moved."
+}

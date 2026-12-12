@@ -1,0 +1,56 @@
+{
+  "expo": {
+    "name": "Cognitive Aid",
+    "slug": "cognitiveaid-mobile",
+    "scheme": "cognitiveaid",
+    "version": "2.0.7",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "icon": "./assets/icon.png",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "org.cognitiveaid.mobile"
+    },
+    "android": {
+      "package": "org.cognitiveaid.mobile",
+      "allowBackup": false,
+      "predictiveBackGestureEnabled": false,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundColor": "#f3f7f8"
+      },
+      "versionCode": 12
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-secure-store",
+      "expo-sharing",
+      "./plugins/withNativeCompilePool",
+      "expo-status-bar",
+      [
+        "expo-audio",
+        {
+          "enableBackgroundRecording": false,
+          "microphonePermission": false,
+          "enableBackgroundPlayback": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      "expo-asset",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "useLegacyPackaging": true,
+            "usesCleartextTraffic": false
+          }
+        }
+      ],
+      "expo-font"
+    ],
+    "updates": {
+      "enabled": false
+    }
+  }
+}

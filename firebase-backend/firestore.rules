@@ -1,0 +1,147 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function deviceCredential() {
+      return signedIn() && request.auth.token.firebase.sign_in_provider == 'anonymous';
+    }
+    function passwordCredential() {
+      return signedIn() && request.auth.token.firebase.sign_in_provider == 'password' &&
+        request.auth.token.email is string &&
+        request.auth.token.email.matches('^[a-z0-9][a-z0-9_-]{2,23}[@]login[.]cognitiveaid[.]invalid$');
+    }
+    function passwordFor(id) {
+      return passwordCredential() && request.auth.token.email == id + '@login.cognitiveaid.invalid';
+    }
+    function mine(uid) { return signedIn() && request.auth.uid == uid && (deviceCredential() || passwordCredential()); }
+    function profilePath(uid) { return /databases/$(database)/documents/profiles/$(uid); }
+    function idPath(id) { return /databases/$(database)/documents/userIds/$(id); }
+    function registered(uid) {
+      return exists(profilePath(uid)) && get(profilePath(uid)).data.generation == 2;
+    }
+    function owner(uid) { return mine(uid) && registered(uid); }
+    function registrationsOpen() {
+      let marker = get(/databases/$(database)/documents/public/connection).data;
+      return marker.accountGeneration == 2 && marker.registrationOpen == true;
+    }
+    function rolePath(uid) { return /databases/$(database)/documents/roles/$(uid); }
+    function staff() {
+      return (deviceCredential() || passwordCredential()) && registered(request.auth.uid) && exists(rolePath(request.auth.uid)) &&
+        get(rolePath(request.auth.uid)).data.role in ['specialist', 'admin'];
+    }
+    // Trusted grants retain the practice marker after a staff account is demoted.
+    function practice(uid) { return exists(rolePath(uid)); }
+    function bounded(n, high) { return n is int && n >= 0 && n <= high; }
+    function keys(data, fields) { return data.keys().hasAll(fields) && data.keys().hasOnly(fields); }
+    function paged(max) { return request.query.limit != null && request.query.limit <= max; }
+    function sessionId(sid) { return sid.matches('^[A-Za-z0-9_-]{16,64}$'); }
+    function modes(category, mode) {
+      return (category == 'pyramid' && mode == 'adaptive') ||
+        (category == 'objects' && mode in ['normal','reverse']) ||
+        (category == 'numbers' && mode in ['normal','reverse','rotate_90','rotate_180','reverse_rot90','reverse_rot180','letter_assoc','letter_reverse','mixed']);
+    }
+    function dateOk(ms) { return ms is int && ms >= 946684800000 && ms <= request.time.toMillis() + 86400000; }
+    function validSummary(d, sid) {
+      return keys(d, ['id','score','accuracy','correct','attempted','highest','mode','category','durationMs','startedAt','endedAt','status']) &&
+        sessionId(sid) && d.id == sid && modes(d.category, d.mode) &&
+        bounded(d.score, 25000) && bounded(d.attempted, 256) && bounded(d.correct, d.attempted) &&
+        d.highest is int && d.highest >= 1 && d.highest <= 9 &&
+        ((d.attempted == 0 && d.accuracy == null) || (d.attempted > 0 && d.accuracy is number &&
+          d.accuracy == d.correct * 1.0 / d.attempted)) &&
+        bounded(d.durationMs, 86400000) && dateOk(d.startedAt) && dateOk(d.endedAt) && d.startedAt <= d.endedAt &&
+        d.status in ['completed','exited','interrupted','reset','lives','imported'];
+    }
+    function validDetail(d) {
+      return keys(d, ['owner','schema','appVersion','practice','category','mode','endedAt','roundCount','lapseCount','payload']) &&
+        d.owner == request.auth.uid && d.schema == 1 && d.appVersion is string &&
+        d.appVersion.matches('^2[.][0-9]{1,3}[.][0-9]{1,3}$') &&
+        d.practice == practice(request.auth.uid) && modes(d.category,d.mode) && dateOk(d.endedAt) &&
+        bounded(d.roundCount,256) && bounded(d.lapseCount,256) &&
+        d.payload is string && d.payload.size() > 0 && d.payload.size() <= 180000;
+    }
+    function paired(d, uid, sid) {
+      let summary = getAfter(/databases/$(database)/documents/profiles/$(uid)/summaries/$(sid)).data;
+      return summary.mode == d.mode && summary.category == d.category && summary.endedAt == d.endedAt && summary.attempted == d.roundCount;
+    }
+    function validAdaptive(p) {
+      return keys(p,['version','mode','unlocked','length','recent','streak','lengthStreak','errors','modeRounds','recovery','recoveryStreak','rounds']) &&
+        p.version == 'younger-v1' && p.mode in ['normal','reverse','pyramid_rotation'] &&
+        bounded(p.unlocked,2) && p.length is int && p.length >= 1 && p.length <= 4 &&
+        p.recent is string && p.recent.matches('^[01]{0,8}$') && bounded(p.streak,10000) &&
+        bounded(p.lengthStreak,2) && bounded(p.errors,10000) && bounded(p.modeRounds,100000) &&
+        p.recovery is bool && bounded(p.recoveryStreak,3) && bounded(p.rounds,1000000);
+    }
+    function validProgress(d, uid, slot) {
+      let summary = getAfter(/databases/$(database)/documents/profiles/$(uid)/summaries/$(d.sessionId)).data;
+      return keys(d,['sessionId','endedAt','category','mode','progress']) && sessionId(d.sessionId) &&
+        modes(d.category,d.mode) && slot == d.category + '_' + d.mode &&
+        dateOk(d.endedAt) && d.endedAt == summary.endedAt && d.category == summary.category && d.mode == summary.mode &&
+        (d.category == 'pyramid' ? validAdaptive(d.progress) :
+          keys(d.progress,['levelIndex','tier','completed']) &&
+          d.progress.levelIndex is int && d.progress.levelIndex >= 1 && d.progress.levelIndex <= 8 &&
+          bounded(d.progress.tier, d.category == 'numbers' ? 2 : 0) &&
+          bounded(d.progress.completed, d.category == 'numbers' ? 3 : 0));
+    }
+    function validId(id) { return id.matches('^[a-z0-9][a-z0-9_-]{2,23}$'); }
+    function validAge(age) { return age == null || (age is int && age >= 1 && age <= 120); }
+    function validPlayer(d) {
+      return keys(d,['name','nameKey','userId','age','guardian','student','generation']) &&
+        validId(d.userId) && passwordFor(d.userId) &&
+        d.name is string && d.name.size() >= 1 && d.name.size() <= 80 && d.nameKey == d.name.lower() &&
+        d.age is int && validAge(d.age) && d.guardian is bool && (d.age >= 10 || d.guardian);
+    }
+    function passwordAccountsOpen() {
+      return registrationsOpen() &&
+        get(/databases/$(database)/documents/public/connection).data.passwordAccounts == true;
+    }
+    match /public/connection { allow get: if true; }
+    match /roles/{uid} { allow get: if owner(uid); }
+    match /userIds/{id} {
+      allow get: if validId(id) && (deviceCredential() || passwordFor(id));
+      allow create: if passwordFor(id) && passwordAccountsOpen() &&
+        !exists(profilePath(request.auth.uid)) && keys(request.resource.data, ['owner']) &&
+        request.resource.data.owner == request.auth.uid &&
+        getAfter(profilePath(request.auth.uid)).data.userId == id;
+    }
+    match /profiles/{uid} {
+      allow get: if mine(uid) || (staff() && resource.data.student == true);
+      allow list: if staff() && paged(25) && resource.data.student == true;
+      allow create: if mine(uid) && passwordAccountsOpen() && validPlayer(request.resource.data) &&
+        request.resource.data.student == true && request.resource.data.generation == 2 &&
+        getAfter(idPath(request.resource.data.userId)).data.owner == uid;
+      allow update: if owner(uid) && (
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['age']) &&
+          !('userId' in resource.data) && validAge(request.resource.data.age)) ||
+        (passwordFor(resource.data.userId) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['age','guardian']) &&
+          request.resource.data.age is int && validAge(request.resource.data.age) &&
+          request.resource.data.guardian is bool &&
+          (request.resource.data.age >= 10 || request.resource.data.guardian)) ||
+        (passwordAccountsOpen() && !('userId' in resource.data) && validPlayer(request.resource.data) &&
+          request.resource.data.userId == resource.data.name &&
+          request.resource.data.student == resource.data.student && request.resource.data.generation == resource.data.generation &&
+          get(idPath(resource.data.name)).data.owner == uid)
+      );
+      match /summaries/{sid} {
+        allow get: if owner(uid);
+        allow list: if owner(uid) && paged(25);
+        allow create: if owner(uid) && validSummary(request.resource.data, sid) &&
+          existsAfter(/databases/$(database)/documents/profiles/$(uid)/analytics/$(sid));
+      }
+      match /analytics/{sid} {
+        allow get: if staff() && resource.data.practice == false;
+        allow list: if staff() && paged(25) && resource.data.practice == false;
+        allow create: if owner(uid) && exists(/databases/$(database)/documents/profiles/$(uid)) &&
+          validDetail(request.resource.data) && paired(request.resource.data, uid, sid);
+      }
+      match /progress/{slot} {
+        allow get: if owner(uid);
+        allow list: if owner(uid) && paged(15);
+        allow create: if owner(uid) && validProgress(request.resource.data, uid, slot);
+        allow update: if owner(uid) && validProgress(request.resource.data, uid, slot) &&
+          (request.resource.data.endedAt > resource.data.endedAt ||
+          (request.resource.data.endedAt == resource.data.endedAt && request.resource.data.sessionId > resource.data.sessionId));
+      }
+    }
+  }
+}

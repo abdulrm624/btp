@@ -436,3 +436,11 @@ CognitiveAid/
 # License
 
 This project is intended for educational, research, and experimental purposes.
+
+## Android app
+
+CognitiveAid 2.0.7 adds an Android app built with Expo and React Native. Players sign in with a User ID and password, play Grid or moving Objects, and review their synced results. Children under 10 use the adaptive pyramid game. Staff with an Admin or Specialist role can open Student Analytics and export the plotted data as CSV.
+
+- [Android source, build and test instructions](mobile/README.md)
+- [Firebase setup and staff access](firebase-backend/README.md)
+- [Current semester report](docs/semester-report/CognitiveAid-Semester-Report-LaTeX.pdf)
